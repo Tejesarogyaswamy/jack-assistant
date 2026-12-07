@@ -21,7 +21,7 @@ import android.speech.RecognitionListener
 import android.speech.RecognitionService
 import android.speech.SpeechRecognizer
 
-/** Keeps listening in the background for "Hey Rose". */
+/** Keeps listening in the background for "Hey Partha". */
 class WakeService : Service() {
     companion object {
         var instance: WakeService? = null
@@ -67,11 +67,11 @@ class WakeService : Service() {
 
     private fun startFg() {
         val nm = getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel("wake", "Rose listening", NotificationManager.IMPORTANCE_LOW))
+        nm.createNotificationChannel(NotificationChannel("wake", "Partha listening", NotificationManager.IMPORTANCE_LOW))
         val pi = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val n = Notification.Builder(this, "wake")
-            .setContentTitle(if (Prefs.wake(this)) "Rose is listening" else "Rose is ready")
-            .setContentText(if (Prefs.wake(this)) "Say \"Hey Rose\" anytime" else "Rose will wish you when you wake up")
+            .setContentTitle(if (Prefs.wake(this)) "Partha is listening" else "Partha is ready")
+            .setContentText(if (Prefs.wake(this)) "Say \"Hey Partha\" anytime" else "Partha will wish you when you wake up")
             .setSmallIcon(R.drawable.ic_mic)
             .setContentIntent(pi)
             .setOngoing(true)
@@ -168,14 +168,14 @@ class WakeService : Service() {
     }
 }
 
-/** Lets Rose be chosen as the phone's default digital assistant. */
-class RoseVoiceService : VoiceInteractionService()
+/** Lets Partha be chosen as the phone's default digital assistant. */
+class ParthaVoiceService : VoiceInteractionService()
 
-class RoseSessionService : VoiceInteractionSessionService() {
-    override fun onNewSession(args: Bundle?): VoiceInteractionSession = RoseSession(this)
+class ParthaSessionService : VoiceInteractionSessionService() {
+    override fun onNewSession(args: Bundle?): VoiceInteractionSession = ParthaSession(this)
 }
 
-class RoseSession(c: Context) : VoiceInteractionSession(c) {
+class ParthaSession(c: Context) : VoiceInteractionSession(c) {
     override fun onShow(args: Bundle?, showFlags: Int) {
         super.onShow(args, showFlags)
         val i = Intent(context, MainActivity::class.java)
@@ -188,8 +188,8 @@ class RoseSession(c: Context) : VoiceInteractionSession(c) {
     }
 }
 
-/** Placeholder required by Android for assistant apps. Rose itself uses Google's recognizer. */
-class RoseRecognitionService : RecognitionService() {
+/** Placeholder required by Android for assistant apps. Partha itself uses Google's recognizer. */
+class ParthaRecognitionService : RecognitionService() {
     override fun onStartListening(i: Intent?, cb: Callback?) {
         try { cb?.error(SpeechRecognizer.ERROR_CLIENT) } catch (e: Exception) {}
     }

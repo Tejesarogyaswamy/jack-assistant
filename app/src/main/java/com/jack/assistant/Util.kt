@@ -35,7 +35,7 @@ object Prefs {
 }
 
 object Recog {
-    /** Uses the phone's real speech recognizer (Google), never Rose's own placeholder service. */
+    /** Uses the phone's real speech recognizer (Google), never Partha's own placeholder service. */
     fun create(c: Context): SpeechRecognizer {
         val own = c.packageName
         val list = c.packageManager.queryIntentServices(Intent(RecognitionService.SERVICE_INTERFACE), 0)
@@ -57,7 +57,7 @@ object Recog {
         putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, c.packageName)
     }
 
-    val WAKE = Regex("""(?i)(?:^|\b)(?:hey|hi|hai|ok|okay|hello|he|a)?\s*(?:rose|roz|roze|rosie|ros|rows|रोज़|रोज|ರೋಸ್)\b[\s,.!?:-]*(.*)$""")
+    val WAKE = Regex("""(?i)(?:^|\b)(?:hey|hi|hai|ok|okay|hello|he|a)?\s*(?:partha|parta|parth|paarth|paartha|pardha|पार्थ|ಪಾರ್ಥ)\b[\s,.!?:-]*(.*)$""")
 
     /** Returns null if no wake word, else the command after it (may be empty). */
     fun afterWake(text: String): String? = WAKE.find(text)?.groupValues?.get(1)?.trim()

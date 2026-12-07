@@ -1,4 +1,4 @@
-name: Build Rose
+name: Build Partha
 
 on:
   push:
@@ -26,16 +26,16 @@ jobs:
         run: gradle assembleRelease --no-daemon --stacktrace
 
       - name: Rename
-        run: cp app/build/outputs/apk/release/app-release.apk Rose.apk
+        run: cp app/build/outputs/apk/release/app-release.apk Partha.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Rose
-          path: Rose.apk
+          name: Partha
+          path: Partha.apk
 
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete latest --yes --cleanup-tag || true
-          gh release create latest Rose.apk --title "Rose - latest" --notes "Download Rose.apk and install it on your phone."
+          gh release create latest Partha.apk --title "Partha - latest" --notes "Download Partha.apk and install it on your phone."

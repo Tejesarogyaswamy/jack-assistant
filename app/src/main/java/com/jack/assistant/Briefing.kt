@@ -57,13 +57,13 @@ object Briefing {
         val pi = PendingIntent.getActivity(c, 8, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val n = Notification.Builder(c, "brief")
             .setContentTitle("☀️ Good morning!")
-            .setContentText("Tap to hear today's top news from Rose")
+            .setContentText("Tap to hear today's top news from Partha")
             .setSmallIcon(R.drawable.ic_mic)
             .setContentIntent(pi)
             .setAutoCancel(true)
             .build()
         nm.notify(8, n)
-        // If Rose may pop up over other apps, start talking straight away.
+        // If Partha may pop up over other apps, start talking straight away.
         if (Settings.canDrawOverlays(c)) {
             try { c.startActivity(open); nm.cancel(8) } catch (e: Exception) {}
         }
