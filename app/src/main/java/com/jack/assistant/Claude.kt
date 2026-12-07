@@ -8,10 +8,10 @@ import java.net.URL
 object Claude {
     const val MODEL = "claude-sonnet-5-5"
 
-    fun send(key: String, system: String, messages: JSONArray, tools: JSONArray): JSONObject {
+    fun send(key: String, system: String, messages: JSONArray, tools: JSONArray, maxTokens: Int = 1500): JSONObject {
         val body = JSONObject()
             .put("model", MODEL)
-            .put("max_tokens", 1500)
+            .put("max_tokens", maxTokens)
             .put("system", system)
             .put("messages", messages)
             .put("tools", tools)

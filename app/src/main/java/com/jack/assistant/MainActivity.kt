@@ -89,7 +89,9 @@ class MainActivity : Activity() {
         } else {
             addMsg(false, "Hi! I'm Jack. Tap the mic or say \"Hey Jack\" and tell me what to do.")
         }
-        if (Prefs.wake(this) && has(Manifest.permission.RECORD_AUDIO)) WakeService.start(this)
+        syncService()
+        Briefing.schedule(this)
+        Secretary.rearmAll(this)
         handle(intent)
     }
 
@@ -119,8 +121,12 @@ class MainActivity : Activity() {
         val wake = i.getBooleanExtra("wake", false)
         val listen = i.getBooleanExtra("listen", false) || i.action == Intent.ACTION_ASSIST || i.action == Intent.ACTION_VOICE_COMMAND
         val cmd = i.getStringExtra("command") ?: ""
-        i.removeExtra("wake"); i.removeExtra("listen"); i.removeExtra("command")
-        if (wake && cmd.isNotBlank()) { lastByVoice = true; ask(cmd) }
+        val brief = i.getBooleanExtra("brief", false)
+        val say = i.getStringExtra("say")
+        i.removeExtra("wake"); i.removeExtra("listen"); i.removeExtra("command"); i.removeExtra("brief"); i.removeExtra("say")
+        if (brief) { lastByVoice = false; ui.postDelayed({ ask(Briefing.PROMPT, "☀️ Morning briefing", maxTokens = 3000) }, 600) }
+        else if (say != null) { addMsg(false, say); ui.postDelayed({ speak(say) }, 700) }
+        else if (wake && cmd.isNotBlank()) { lastByVoice = true; ask(cmd) }
         else if (wake || listen) ui.postDelayed({ beep(); startListening() }, 350)
     }
 
@@ -150,6 +156,16 @@ class MainActivity : Activity() {
         row.addView(pill("New chat") { newChat() }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(8) })
         row.addView(pill("Setup") { showSetup() }, LinearLayout.LayoutParams(0, -2, 1f))
         root.addView(row)
+
+        val chips = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(8), 0, 0) }
+        fun chip(t: String, f: () -> Unit) = chips.addView(pill(t, f), LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8) })
+        chip("☀️ Briefing") { lastByVoice = false; ask(Briefing.PROMPT, "☀️ Morning briefing", maxTokens = 3000) }
+        chip("📅 My day") { lastByVoice = false; ask("What's my day like? Check my calendar for today, my reminders and my to-do list, and tell me briefly.") }
+        chip("💬 Messages") { lastByVoice = false; ask("Do I have any new messages or missed calls? Summarise them briefly.") }
+        chip("📷 Photo") { pickPhoto() }
+        chip("📝 To-dos") { lastByVoice = false; ask("Read my to-do list.") }
+        chip("😂 Joke") { lastByVoice = false; ask("Tell me a short funny clean joke.") }
+        root.addView(android.widget.HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(chips) })
 
         scroll = ScrollView(this).apply { isFillViewport = true }
         chat = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(0, dp(10), 0, dp(10)) }
@@ -239,11 +255,39 @@ class MainActivity : Activity() {
             }
         }
         box.addView(langBtn)
+
+        box.addView(TextView(this).apply { text = "\nYour name (Jack will call you this):" })
+        val nameIn = EditText(this).apply { setText(Prefs.name(this@MainActivity)); hint = "e.g. Tejas" }
+        box.addView(nameIn)
+
+        var bOn = Prefs.brief(this); var bh = Prefs.briefHour(this); var bm = Prefs.briefMin(this)
+        val briefBtn = Button(this).apply { isAllCaps = false }
+        fun showBrief() { briefBtn.text = if (bOn) "☀️ Wake-up wish & news: ON (latest %02d:%02d)".format(bh, bm) else "☀️ Wake-up wish & news: OFF" }
+        showBrief()
+        briefBtn.setOnClickListener {
+            AlertDialog.Builder(this).setItems(arrayOf("Turn ON and choose latest time", "Turn OFF")) { _, w ->
+                if (w == 1) { bOn = false; showBrief() }
+                else android.app.TimePickerDialog(this, { _, h, m -> bOn = true; bh = h; bm = m; showBrief() }, bh, bm, false).show()
+            }.show()
+        }
+        box.addView(TextView(this).apply { text = "\nMorning: Jack wishes you on your first unlock after 4 AM, or at this time at the latest:" })
+        box.addView(briefBtn)
+
+        var rate = Prefs.rate(this)
+        val speeds = arrayOf("Slow", "Normal", "Fast"); val rates = floatArrayOf(0.8f, 1.0f, 1.25f)
+        val speedBtn = Button(this).apply { isAllCaps = false; text = "Voice speed: " + speeds[rates.indexOfFirst { it == rate }.coerceAtLeast(1)] }
+        speedBtn.setOnClickListener { AlertDialog.Builder(this).setItems(speeds) { _, w -> rate = rates[w]; speedBtn.text = "Voice speed: " + speeds[w] }.show() }
+        box.addView(speedBtn)
+
+        val sv = ScrollView(this); sv.addView(box)
         AlertDialog.Builder(this)
             .setTitle("Jack settings")
-            .setView(box)
+            .setView(sv)
             .setPositiveButton("Save") { _, _ ->
                 Prefs.setKey(this, key.text.toString()); Prefs.setLang(this, lang)
+                Prefs.setName(this, nameIn.text.toString()); Prefs.setRate(this, rate)
+                Prefs.setBrief(this, bOn); Prefs.setBriefTime(this, bh, bm)
+                Briefing.schedule(this); syncService()
                 try { sr?.destroy() } catch (e: Exception) {}; sr = null
                 addMsg(false, if (Prefs.key(this).isBlank()) "No key saved yet." else "Saved! Tap the mic and talk to me.")
             }
@@ -256,7 +300,8 @@ class MainActivity : Activity() {
             "1. Allow microphone, contacts, calls, notifications",
             "2. Allow \"Display over other apps\" (so Hey Jack can pop up)",
             "3. Stop battery saver from closing Jack",
-            "4. Make Jack the default assistant (long-press power/home)"
+            "4. Make Jack the default assistant (long-press power/home)",
+            "5. Notification access (so Jack can read your new messages)"
         )
         AlertDialog.Builder(this).setTitle("Set up Jack").setItems(items) { _, w ->
             try {
@@ -265,6 +310,7 @@ class MainActivity : Activity() {
                     1 -> startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
                     2 -> startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
                     3 -> startActivity(Intent(Settings.ACTION_VOICE_INPUT_SETTINGS))
+                    4 -> startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
                 }
             } catch (e: Exception) {
                 startActivity(Intent(Settings.ACTION_SETTINGS))
@@ -275,7 +321,7 @@ class MainActivity : Activity() {
     private fun has(p: String) = checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED
 
     private fun askPerms() {
-        val want = mutableListOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.READ_CONTACTS, Manifest.permission.CALL_PHONE)
+        val want = mutableListOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.READ_CONTACTS, Manifest.permission.CALL_PHONE, Manifest.permission.READ_CALENDAR, Manifest.permission.READ_CALL_LOG)
         if (Build.VERSION.SDK_INT >= 33) want.add(Manifest.permission.POST_NOTIFICATIONS)
         val missing = want.filter { !has(it) }
         if (missing.isNotEmpty()) requestPermissions(missing.toTypedArray(), 1)
@@ -283,11 +329,11 @@ class MainActivity : Activity() {
 
     private fun toggleWake() {
         if (Prefs.wake(this)) {
-            Prefs.setWake(this, false); WakeService.stop(this)
+            Prefs.setWake(this, false); syncService()
             addMsg(false, "Hands-free is off. Tap the mic to talk to me.")
         } else {
             if (!has(Manifest.permission.RECORD_AUDIO)) { askPerms(); return }
-            Prefs.setWake(this, true); WakeService.start(this)
+            Prefs.setWake(this, true); syncService(); WakeService.instance?.resume()
             addMsg(false, "Hands-free is on. Say \"Hey Jack\" anytime, even from other apps.")
             if (!Settings.canDrawOverlays(this)) {
                 AlertDialog.Builder(this)
@@ -308,6 +354,11 @@ class MainActivity : Activity() {
         val on = Prefs.wake(this)
         wakeBtn.text = if (on) "Hey Jack: ON" else "Hey Jack: OFF"
         wakeBtn.background = round(if (on) SAFFRON else CARD, 22)
+    }
+
+    private fun syncService() {
+        val need = (Prefs.wake(this) || Prefs.brief(this)) && has(Manifest.permission.RECORD_AUDIO)
+        try { if (need) WakeService.start(this) else WakeService.stop(this) } catch (e: Exception) {}
     }
 
     private fun resumeWake() { if (Prefs.wake(this)) WakeService.instance?.resume() }
@@ -376,6 +427,7 @@ class MainActivity : Activity() {
         val loc = if (hindi) Locale("hi", "IN") else if (lang.startsWith("en")) Locale("en", "IN") else Locale.forLanguageTag(lang)
         try { tts?.language = loc } catch (e: Exception) {}
         val clean = t.replace(Regex("[*#_`]"), "")
+        try { tts?.setSpeechRate(Prefs.rate(this)) } catch (e: Exception) {}
         tts?.speak(clean.take(3900), TextToSpeech.QUEUE_FLUSH, null, "answer")
     }
 
@@ -394,7 +446,7 @@ class MainActivity : Activity() {
         val now = SimpleDateFormat("EEEE, d MMMM yyyy, h:mm a", Locale.ENGLISH).format(Date())
         val notes = Prefs.notes(this)
         return """
-You are Jack, a friendly, smart personal voice assistant living inside the user's Android phone. The user calls you by saying "Hey Jack".
+You are Jack, a friendly, smart personal voice assistant and personal secretary living inside the user's Android phone.${if (Prefs.name(this).isNotBlank()) " The user's name is " + Prefs.name(this) + "; use it warmly now and then." else ""} The user calls you by saying "Hey Jack".
 Current local date and time: $now (India). Phone battery: ${actions.battery()}%.
 
 How to behave:
@@ -402,14 +454,60 @@ How to behave:
 - Your replies are read out loud, so keep them short and natural: 1 to 3 sentences, plain text, no markdown, no bullet symbols, no emojis. If the user asks for something long (a letter, essay, explanation, list), write it fully in plain text.
 - You can help with anything: questions, maths, writing, translation, advice, ideas, studies, cooking, health info, coding.
 - Use your tools to actually do things on the phone: calls, SMS, WhatsApp, alarms, timers, opening apps, YouTube, Spotify, maps and navigation, flashlight, volume, settings screens, camera, email, calendar, notes. After a tool runs, confirm briefly in one sentence.
-- For anything live or recent (news, weather, cricket scores, prices, trains, movie times) use web_search.
 - Android does not let apps press Send in WhatsApp/SMS/email or switch Wi-Fi/Bluetooth by themselves; when relevant, tell the user to tap Send or the switch on the screen you opened.
 - If a contact is not found, ask the user for the exact name as saved or the number.
+- Act like a great personal secretary: keep track of reminders, to-dos, calendar, messages and missed calls; remember personal facts with save_note; proactively mention anything important (an upcoming reminder, a birthday in notes).
+- For "remind me..." always use set_reminder (Jack says it out loud). Use set_alarm only for wake-up alarms.
+- For live info (news, weather, scores, prices) use the web_search tool, then answer in your own short words without links.
 - Ask a short question (ending with ?) only when you really need more info.
 
 Things the user asked you to remember:
 ${if (notes.isEmpty()) "(nothing yet)" else notes.mapIndexed { i, s -> "$i: $s" }.joinToString("\n")}
 """.trim()
+    }
+
+    /** Photos are big; once answered, keep only a placeholder so later questions stay fast and cheap. */
+    private fun stripImages() {
+        for (i in 0 until history.length()) {
+            val c = history.getJSONObject(i).opt("content")
+            if (c is JSONArray) for (j in 0 until c.length()) {
+                val blk = c.optJSONObject(j) ?: continue
+                if (blk.optString("type") == "image") c.put(j, JSONObject().put("type", "text").put("text", "[photo the user shared earlier]"))
+            }
+        }
+    }
+
+    private fun pickPhoto() {
+        try {
+            startActivityForResult(Intent.createChooser(Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE), "Choose a photo"), 42)
+        } catch (e: Exception) { addMsg(false, "Couldn't open your photos.") }
+    }
+
+    @Deprecated("old api")
+    override fun onActivityResult(req: Int, res: Int, data: Intent?) {
+        super.onActivityResult(req, res, data)
+        if (req != 42 || res != RESULT_OK) return
+        val uri = data?.data ?: return
+        try {
+            val opts = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it, null, opts) }
+            var sample = 1
+            while (maxOf(opts.outWidth, opts.outHeight) / sample > 1600) sample *= 2
+            val bmp = contentResolver.openInputStream(uri)?.use {
+                android.graphics.BitmapFactory.decodeStream(it, null, android.graphics.BitmapFactory.Options().apply { inSampleSize = sample })
+            } ?: return
+            val out = java.io.ByteArrayOutputStream()
+            bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 82, out)
+            val b64 = android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP)
+            val img = JSONObject().put("type", "image").put("source", JSONObject().put("type", "base64").put("media_type", "image/jpeg").put("data", b64))
+            val typed = input.text.toString().trim()
+            input.setText("")
+            val q = if (typed.isNotEmpty()) typed else "Look at this photo and help me with it: explain what it is, read or translate any text, and solve it if it's a question or homework."
+            lastByVoice = false
+            ask(q, "📷 " + (if (typed.isNotEmpty()) typed else "Photo"), img, 2000)
+        } catch (e: Exception) {
+            addMsg(false, "Couldn't read that photo.")
+        }
     }
 
     private fun trimHistory() {
@@ -423,10 +521,10 @@ ${if (notes.isEmpty()) "(nothing yet)" else notes.mapIndexed { i, s -> "$i: $s" 
         }
     }
 
-    private fun ask(text: String) {
+    private fun ask(text: String, shown: String = text, image: JSONObject? = null, maxTokens: Int = 1500) {
         if (busy) return
         val key = Prefs.key(this)
-        addMsg(true, text)
+        addMsg(true, shown)
         if (key.isBlank()) {
             addMsg(false, "Please add your Claude API key first: tap ⚙ Settings.")
             showSettings(); return
@@ -435,14 +533,15 @@ ${if (notes.isEmpty()) "(nothing yet)" else notes.mapIndexed { i, s -> "$i: $s" 
         WakeService.instance?.pause()
         setStatus("Jack is thinking…")
         val startIdx = history.length()
-        history.put(JSONObject().put("role", "user").put("content", text))
+        val userContent: Any = if (image == null) text else JSONArray().put(image).put(JSONObject().put("type", "text").put("text", text))
+        history.put(JSONObject().put("role", "user").put("content", userContent))
         val sys = systemPrompt()
         Thread {
             var reply = ""
             var failed = false
             try {
                 for (round in 0 until 6) {
-                    val res = Claude.send(key, sys, history, Actions.TOOLS)
+                    val res = Claude.send(key, sys, history, Actions.TOOLS, maxTokens)
                     val content = res.getJSONArray("content")
                     history.put(JSONObject().put("role", "assistant").put("content", content))
                     val texts = StringBuilder()
@@ -460,7 +559,9 @@ ${if (notes.isEmpty()) "(nothing yet)" else notes.mapIndexed { i, s -> "$i: $s" 
                         }
                     }
                     if (texts.isNotBlank()) reply = texts.toString().trim()
-                    if (res.optString("stop_reason") != "tool_use" || results.length() == 0) break
+                    val stop = res.optString("stop_reason")
+                    if (stop == "pause_turn") continue   // web search still working; ask Claude to carry on
+                    if (stop != "tool_use" || results.length() == 0) break
                     history.put(JSONObject().put("role", "user").put("content", results))
                 }
             } catch (e: Exception) {
@@ -469,7 +570,7 @@ ${if (notes.isEmpty()) "(nothing yet)" else notes.mapIndexed { i, s -> "$i: $s" 
             }
             ui.post {
                 if (failed) while (history.length() > startIdx) history.remove(history.length() - 1)
-                else trimHistory()
+                else { stripImages(); trimHistory() }
                 busy = false
                 val shown = reply.ifBlank { "Done." }
                 addMsg(false, shown)

@@ -41,9 +41,19 @@ class WakeService : Service() {
 
     override fun onBind(i: Intent?): IBinder? = null
 
+    private val unlock = object : android.content.BroadcastReceiver() {
+        override fun onReceive(c: Context, i: Intent) {
+            if (i.action == Intent.ACTION_USER_PRESENT) Handler(Looper.getMainLooper()).postDelayed({ Briefing.onUnlock(this@WakeService) }, 1200)
+        }
+    }
+
     override fun onCreate() {
         super.onCreate()
         instance = this
+        try {
+            val f = android.content.IntentFilter(Intent.ACTION_USER_PRESENT)
+            if (Build.VERSION.SDK_INT >= 33) registerReceiver(unlock, f, Context.RECEIVER_EXPORTED) else registerReceiver(unlock, f)
+        } catch (e: Exception) {}
     }
 
     override fun onStartCommand(i: Intent?, flags: Int, id: Int): Int {
@@ -60,8 +70,8 @@ class WakeService : Service() {
         nm.createNotificationChannel(NotificationChannel("wake", "Jack listening", NotificationManager.IMPORTANCE_LOW))
         val pi = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val n = Notification.Builder(this, "wake")
-            .setContentTitle("Jack is listening")
-            .setContentText("Say \"Hey Jack\" anytime")
+            .setContentTitle(if (Prefs.wake(this)) "Jack is listening" else "Jack is ready")
+            .setContentText(if (Prefs.wake(this)) "Say \"Hey Jack\" anytime" else "Jack will wish you when you wake up")
             .setSmallIcon(R.drawable.ic_mic)
             .setContentIntent(pi)
             .setOngoing(true)
@@ -89,6 +99,7 @@ class WakeService : Service() {
 
     private fun listen() {
         if (!running || paused) return
+        if (!Prefs.wake(this)) return   // service may run only for the morning greeting
         try {
             if (sr == null) {
                 sr = Recog.create(this)
@@ -146,6 +157,7 @@ class WakeService : Service() {
     }
 
     override fun onDestroy() {
+        try { unregisterReceiver(unlock) } catch (e: Exception) {}
         running = false
         h.removeCallbacksAndMessages(null)
         safety.removeCallbacksAndMessages(null)

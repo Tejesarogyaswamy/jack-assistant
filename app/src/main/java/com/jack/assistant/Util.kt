@@ -16,6 +16,15 @@ object Prefs {
     fun setWake(c: Context, v: Boolean) = p(c).edit().putBoolean("wake", v).apply()
     fun lang(c: Context): String = p(c).getString("lang", "en-IN") ?: "en-IN"
     fun setLang(c: Context, v: String) = p(c).edit().putString("lang", v).apply()
+    fun brief(c: Context): Boolean = p(c).getBoolean("brief", true)
+    fun setBrief(c: Context, v: Boolean) = p(c).edit().putBoolean("brief", v).apply()
+    fun briefHour(c: Context): Int = p(c).getInt("bh", 7)
+    fun briefMin(c: Context): Int = p(c).getInt("bm", 0)
+    fun setBriefTime(c: Context, h: Int, m: Int) = p(c).edit().putInt("bh", h.coerceIn(0, 23)).putInt("bm", m.coerceIn(0, 59)).apply()
+    fun rate(c: Context): Float = p(c).getFloat("rate", 1.0f)
+    fun setRate(c: Context, v: Float) = p(c).edit().putFloat("rate", v).apply()
+    fun name(c: Context): String = p(c).getString("uname", "") ?: ""
+    fun setName(c: Context, v: String) = p(c).edit().putString("uname", v.trim()).apply()
     fun notes(c: Context): MutableList<String> {
         val a = try { JSONArray(p(c).getString("notes", "[]")) } catch (e: Exception) { JSONArray() }
         return MutableList(a.length()) { a.getString(it) }

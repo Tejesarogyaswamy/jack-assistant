@@ -44,7 +44,7 @@ class Actions(private val a: Activity) {
             "set_timer" -> timer(inp.getInt("seconds"), inp.optString("label", "Jack timer"))
             "open_app" -> openApp(inp.getString("name"))
             "open_url" -> { start(Intent(Intent.ACTION_VIEW, Uri.parse(inp.getString("url")))); "Opened ${inp.getString("url")}" }
-            "web_search" -> { start(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=" + enc(inp.getString("query"))))); "Opened Google search results" }
+            "open_google" -> { start(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=" + enc(inp.getString("query"))))); "Opened Google search results" }
             "play_youtube" -> youtube(inp.getString("query"))
             "play_spotify" -> { start(Intent(Intent.ACTION_VIEW, Uri.parse("https://open.spotify.com/search/" + Uri.encode(inp.getString("query"))))); "Opened Spotify search" }
             "maps" -> maps(inp.getString("query"), inp.optBoolean("navigate", false))
@@ -55,6 +55,23 @@ class Actions(private val a: Activity) {
             "email" -> email(inp.optString("to"), inp.optString("subject"), inp.optString("body"))
             "calendar_event" -> calendar(inp.getString("title"), inp.getString("start"), inp.optInt("minutes", 60))
             "share_text" -> { start(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, inp.getString("text")), "Share")); "Share menu opened" }
+            "set_briefing_time" -> {
+                val on = inp.optBoolean("on", true)
+                Prefs.setBrief(a, on)
+                if (inp.has("hour")) Prefs.setBriefTime(a, inp.getInt("hour"), inp.optInt("minute", 0))
+                Briefing.schedule(a)
+                if (on) "Daily briefing set for %02d:%02d".format(Prefs.briefHour(a), Prefs.briefMin(a)) else "Daily briefing turned off"
+            }
+            "voice_speed" -> { Prefs.setRate(a, when (inp.getString("speed")) { "slow" -> 0.8f; "fast" -> 1.25f; else -> 1.0f }); "Voice speed changed" }
+            "add_todo" -> Secretary.addTodo(a, inp.getString("text"))
+            "list_todos" -> Secretary.listTodos(a)
+            "done_todo" -> Secretary.doneTodo(a, inp.getInt("index"))
+            "set_reminder" -> Secretary.addReminder(a, inp.getString("text"), inp.getString("when"))
+            "list_reminders" -> Secretary.listReminders(a)
+            "cancel_reminder" -> Secretary.cancelReminder(a, inp.getInt("id"))
+            "my_schedule" -> Secretary.schedule(a, inp.optInt("days", 1))
+            "missed_calls" -> Secretary.missedCalls(a)
+            "recent_messages" -> Secretary.recentNotifications(a)
             "save_note" -> { val n = Prefs.notes(a); n.add(inp.getString("text")); Prefs.setNotes(a, n); "Saved. Total notes: ${n.size}" }
             "list_notes" -> { val n = Prefs.notes(a); if (n.isEmpty()) "No notes saved." else n.mapIndexed { i, s -> "$i: $s" }.joinToString("\n") }
             "delete_note" -> { val n = Prefs.notes(a); val i = inp.getInt("index"); if (i in n.indices) { val r = n.removeAt(i); Prefs.setNotes(a, n); "Deleted: $r" } else "No note with that number." }
@@ -243,6 +260,11 @@ class Actions(private val a: Activity) {
         private fun e(d: String, vararg v: String) = JSONObject().put("type", "string").put("description", d).put("enum", JSONArray(v.toList()))
 
         val TOOLS: JSONArray = JSONArray().apply {
+            // Real internet search done by Claude itself (news, weather, scores, prices...)
+            put(JSONObject().put("type", "web_search_20250305").put("name", "web_search").put("max_uses", 8)
+                .put("user_location", JSONObject().put("type", "approximate").put("country", "IN").put("timezone", "Asia/Kolkata")))
+            put(tool("set_briefing_time", "Turn on Jack's daily spoken morning news briefing at a time, or turn it off.", JSONObject().put("on", b("true to turn on")).put("hour", n("0-23")).put("minute", n("0-59")), listOf("on")))
+            put(tool("voice_speed", "Change how fast Jack speaks.", JSONObject().put("speed", e("Speed", "slow", "normal", "fast")), listOf("speed")))
             put(tool("call", "Phone call a contact by name or a phone number.", JSONObject().put("who", s("Contact name or phone number")), listOf("who")))
             put(tool("send_sms", "Prepare an SMS text message to a contact or number.", JSONObject().put("who", s("Contact name or number")).put("message", s("Message text")), listOf("who", "message")))
             put(tool("whatsapp", "Open WhatsApp with a message typed for a contact (or no contact to pick one).", JSONObject().put("who", s("Contact name or number, may be empty")).put("message", s("Message text")), listOf("message")))
@@ -250,7 +272,7 @@ class Actions(private val a: Activity) {
             put(tool("set_timer", "Start a countdown timer.", JSONObject().put("seconds", n("Length in seconds")).put("label", s("Label")), listOf("seconds")))
             put(tool("open_app", "Open an installed app by its name, e.g. Instagram, Camera, Calculator, PhonePe, Gallery.", JSONObject().put("name", s("App name")), listOf("name")))
             put(tool("open_url", "Open a website link (https).", JSONObject().put("url", s("Full https URL")), listOf("url")))
-            put(tool("web_search", "Search Google for live info: news, weather, scores, prices, anything recent.", JSONObject().put("query", s("Search words")), listOf("query")))
+            put(tool("open_google", "Open Google search results on the screen for the user to look at.", JSONObject().put("query", s("Search words")), listOf("query")))
             put(tool("play_youtube", "Find and play songs or videos on YouTube.", JSONObject().put("query", s("Song, artist or video")), listOf("query")))
             put(tool("play_spotify", "Find music on Spotify.", JSONObject().put("query", s("Song, artist or playlist")), listOf("query")))
             put(tool("maps", "Show a place on Google Maps or start navigation.", JSONObject().put("query", s("Place or address")).put("navigate", b("true to start turn-by-turn navigation")), listOf("query")))
@@ -261,7 +283,16 @@ class Actions(private val a: Activity) {
             put(tool("email", "Write an email draft in the email app.", JSONObject().put("to", s("Email address, may be empty")).put("subject", s("Subject")).put("body", s("Body")), listOf("subject", "body")))
             put(tool("calendar_event", "Add a calendar event.", JSONObject().put("title", s("Title")).put("start", s("Local start time, format 2026-12-08T15:30")).put("minutes", n("Duration in minutes")), listOf("title", "start")))
             put(tool("share_text", "Share some text with any app.", JSONObject().put("text", s("Text")), listOf("text")))
-            put(tool("save_note", "Remember something for the user.", JSONObject().put("text", s("What to remember")), listOf("text")))
+            put(tool("set_reminder", "Set a reminder; Jack will pop up and say it out loud at that time. Use this for 'remind me to...'.", JSONObject().put("text", s("What to remind")).put("when", s("Local date-time, format 2026-12-08T17:30")), listOf("text", "when")))
+            put(tool("list_reminders", "List upcoming reminders.", JSONObject(), listOf()))
+            put(tool("cancel_reminder", "Cancel a reminder by id.", JSONObject().put("id", n("Reminder id from list_reminders")), listOf("id")))
+            put(tool("add_todo", "Add a task to the user's to-do list.", JSONObject().put("text", s("Task")), listOf("text")))
+            put(tool("list_todos", "Read the user's to-do list.", JSONObject(), listOf()))
+            put(tool("done_todo", "Mark a to-do as done (removes it).", JSONObject().put("index", n("Number from list_todos")), listOf("index")))
+            put(tool("my_schedule", "Read the user's calendar events (meetings, birthdays, plans).", JSONObject().put("days", n("How many days from today, 1 = today")), listOf()))
+            put(tool("missed_calls", "List recent missed calls.", JSONObject(), listOf()))
+            put(tool("recent_messages", "Read the user's latest notifications and messages (WhatsApp, SMS, Gmail, Instagram, etc.).", JSONObject(), listOf()))
+            put(tool("save_note", "Remember a fact about the user or something they want remembered (birthdays, preferences, where they kept things).", JSONObject().put("text", s("What to remember")), listOf("text")))
             put(tool("list_notes", "List everything the user asked Jack to remember.", JSONObject(), listOf()))
             put(tool("delete_note", "Delete a saved note by its number from list_notes.", JSONObject().put("index", n("Note number")), listOf("index")))
         }
