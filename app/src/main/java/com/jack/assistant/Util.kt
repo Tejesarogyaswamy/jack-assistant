@@ -25,6 +25,8 @@ object Prefs {
     fun setRate(c: Context, v: Float) = p(c).edit().putFloat("rate", v).apply()
     fun name(c: Context): String = p(c).getString("uname", "") ?: ""
     fun setName(c: Context, v: String) = p(c).edit().putString("uname", v.trim()).apply()
+    fun voice(c: Context): String = p(c).getString("voice", "") ?: ""
+    fun setVoice(c: Context, v: String) = p(c).edit().putString("voice", v).apply()
     fun notes(c: Context): MutableList<String> {
         val a = try { JSONArray(p(c).getString("notes", "[]")) } catch (e: Exception) { JSONArray() }
         return MutableList(a.length()) { a.getString(it) }

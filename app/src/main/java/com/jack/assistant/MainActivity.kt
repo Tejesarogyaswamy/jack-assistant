@@ -278,6 +278,7 @@ class MainActivity : Activity() {
         val speedBtn = Button(this).apply { isAllCaps = false; text = "Voice speed: " + speeds[rates.indexOfFirst { it == rate }.coerceAtLeast(1)] }
         speedBtn.setOnClickListener { AlertDialog.Builder(this).setItems(speeds) { _, w -> rate = rates[w]; speedBtn.text = "Voice speed: " + speeds[w] }.show() }
         box.addView(speedBtn)
+        box.addView(Button(this).apply { isAllCaps = false; text = "🎙️ Choose Jack's voice"; setOnClickListener { pickVoice() } })
 
         val sv = ScrollView(this); sv.addView(box)
         AlertDialog.Builder(this)
@@ -291,6 +292,49 @@ class MainActivity : Activity() {
                 try { sr?.destroy() } catch (e: Exception) {}; sr = null
                 addMsg(false, if (Prefs.key(this).isBlank()) "No key saved yet." else "Saved! Tap the mic and talk to me.")
             }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    /** Lists every voice installed on the phone; tap to hear it, then keep it. */
+    private fun pickVoice() {
+        val all = try { tts?.voices?.toList() ?: emptyList() } catch (e: Exception) { emptyList() }
+        val good = all
+            .filter { it.locale.language in listOf("en", "hi", "kn", "ta", "te", "ml") }
+            .filter { v -> v.features?.contains("notInstalled") != true }
+            .sortedWith(compareBy({ if (it.locale.country == "IN") 0 else 1 }, { it.locale.toString() }, { it.name }))
+        if (good.isEmpty()) {
+            AlertDialog.Builder(this).setTitle("No voices found")
+                .setMessage("Install voices: phone Settings → Text-to-speech → Speech Services by Google → ⚙ → Install voice data → English (India).")
+                .setPositiveButton("Open") { _, _ -> try { startActivity(Intent("com.android.settings.TTS_SETTINGS")) } catch (e: Exception) { startActivity(Intent(Settings.ACTION_SETTINGS)) } }
+                .setNegativeButton("Close", null).show()
+            return
+        }
+        val labels = good.mapIndexed { i, v ->
+            val lang = v.locale.displayName
+            val q = if (v.isNetworkConnectionRequired) "online HD" else "offline"
+            "Voice ${i + 1} · $lang · $q"
+        }.toTypedArray()
+        var chosen = good.indexOfFirst { it.name == Prefs.voice(this) }
+        AlertDialog.Builder(this)
+            .setTitle("Tap a voice to hear it")
+            .setSingleChoiceItems(labels, chosen) { _, w ->
+                chosen = w
+                try {
+                    tts?.voice = good[w]
+                    tts?.setSpeechRate(Prefs.rate(this))
+                    val sample = when (good[w].locale.language) {
+                        "hi" -> "नमस्ते तेजस, मैं जैक हूँ।"
+                        "kn" -> "ನಮಸ್ಕಾರ ತೇಜಸ್, ನಾನು ಜ್ಯಾಕ್."
+                        else -> "Hi Tejas, I'm Jack. How do I sound?"
+                    }
+                    tts?.speak(sample, TextToSpeech.QUEUE_FLUSH, null, "sample")
+                } catch (e: Exception) {}
+            }
+            .setPositiveButton("Use this voice") { _, _ ->
+                if (chosen >= 0) { Prefs.setVoice(this, good[chosen].name); addMsg(false, "Got it Tejas, this is my voice now! 😎") }
+            }
+            .setNeutralButton("More voices") { _, _ -> try { startActivity(Intent("com.android.settings.TTS_SETTINGS")) } catch (e: Exception) {} }
             .setNegativeButton("Cancel", null)
             .show()
     }
@@ -426,6 +470,8 @@ class MainActivity : Activity() {
         val lang = Prefs.lang(this)
         val loc = if (hindi) Locale("hi", "IN") else if (lang.startsWith("en")) Locale("en", "IN") else Locale.forLanguageTag(lang)
         try { tts?.language = loc } catch (e: Exception) {}
+        val vName = Prefs.voice(this)
+        if (vName.isNotBlank() && !hindi) try { tts?.voices?.firstOrNull { it.name == vName }?.let { tts?.voice = it } } catch (e: Exception) {}
         val clean = t.replace(Regex("[*#_`]"), "")
         try { tts?.setSpeechRate(Prefs.rate(this)) } catch (e: Exception) {}
         tts?.speak(clean.take(3900), TextToSpeech.QUEUE_FLUSH, null, "answer")
