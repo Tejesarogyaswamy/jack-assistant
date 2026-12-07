@@ -71,7 +71,6 @@ class Actions(private val a: Activity) {
             "cancel_reminder" -> Secretary.cancelReminder(a, inp.getInt("id"))
             "my_schedule" -> Secretary.schedule(a, inp.optInt("days", 1))
             "missed_calls" -> Secretary.missedCalls(a)
-            "recent_messages" -> Secretary.recentNotifications(a)
             "save_note" -> { val n = Prefs.notes(a); n.add(inp.getString("text")); Prefs.setNotes(a, n); "Saved. Total notes: ${n.size}" }
             "list_notes" -> { val n = Prefs.notes(a); if (n.isEmpty()) "No notes saved." else n.mapIndexed { i, s -> "$i: $s" }.joinToString("\n") }
             "delete_note" -> { val n = Prefs.notes(a); val i = inp.getInt("index"); if (i in n.indices) { val r = n.removeAt(i); Prefs.setNotes(a, n); "Deleted: $r" } else "No note with that number." }
@@ -291,7 +290,6 @@ class Actions(private val a: Activity) {
             put(tool("done_todo", "Mark a to-do as done (removes it).", JSONObject().put("index", n("Number from list_todos")), listOf("index")))
             put(tool("my_schedule", "Read the user's calendar events (meetings, birthdays, plans).", JSONObject().put("days", n("How many days from today, 1 = today")), listOf()))
             put(tool("missed_calls", "List recent missed calls.", JSONObject(), listOf()))
-            put(tool("recent_messages", "Read the user's latest notifications and messages (WhatsApp, SMS, Gmail, Instagram, etc.).", JSONObject(), listOf()))
             put(tool("save_note", "Remember a fact about the user or something they want remembered (birthdays, preferences, where they kept things).", JSONObject().put("text", s("What to remember")), listOf("text")))
             put(tool("list_notes", "List everything the user asked Partha to remember.", JSONObject(), listOf()))
             put(tool("delete_note", "Delete a saved note by its number from list_notes.", JSONObject().put("index", n("Note number")), listOf("index")))

@@ -161,7 +161,7 @@ class MainActivity : Activity() {
         fun chip(t: String, f: () -> Unit) = chips.addView(pill(t, f), LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8) })
         chip("☀️ Briefing") { lastByVoice = false; ask(Briefing.PROMPT, "☀️ Morning briefing", maxTokens = 3000) }
         chip("📅 My day") { lastByVoice = false; ask("What's my day like? Check my calendar for today, my reminders and my to-do list, and tell me briefly.") }
-        chip("💬 Messages") { lastByVoice = false; ask("Do I have any new messages or missed calls? Summarise them briefly.") }
+        chip("📞 Missed calls") { lastByVoice = false; ask("Did I miss any calls? Tell me briefly.") }
         chip("📷 Photo") { pickPhoto() }
         chip("📝 To-dos") { lastByVoice = false; ask("Read my to-do list.") }
         chip("😂 Joke") { lastByVoice = false; ask("Tell me a short funny clean joke.") }
@@ -344,8 +344,7 @@ class MainActivity : Activity() {
             "1. Allow microphone, contacts, calls, notifications",
             "2. Allow \"Display over other apps\" (so Hey Partha can pop up)",
             "3. Stop battery saver from closing Partha",
-            "4. Make Partha the default assistant (long-press power/home)",
-            "5. Notification access (so Partha can read your new messages)"
+            "4. Make Partha the default assistant (long-press power/home)"
         )
         AlertDialog.Builder(this).setTitle("Set up Partha").setItems(items) { _, w ->
             try {
@@ -354,7 +353,6 @@ class MainActivity : Activity() {
                     1 -> startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
                     2 -> startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
                     3 -> startActivity(Intent(Settings.ACTION_VOICE_INPUT_SETTINGS))
-                    4 -> startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
                 }
             } catch (e: Exception) {
                 startActivity(Intent(Settings.ACTION_SETTINGS))
@@ -502,7 +500,7 @@ How to behave:
 - Use your tools to actually do things on the phone: calls, SMS, WhatsApp, alarms, timers, opening apps, YouTube, Spotify, maps and navigation, flashlight, volume, settings screens, camera, email, calendar, notes. After a tool runs, confirm briefly in one sentence.
 - Android does not let apps press Send in WhatsApp/SMS/email or switch Wi-Fi/Bluetooth by themselves; when relevant, tell the user to tap Send or the switch on the screen you opened.
 - If a contact is not found, ask the user for the exact name as saved or the number.
-- Act like a great personal secretary: keep track of reminders, to-dos, calendar, messages and missed calls; remember personal facts with save_note; proactively mention anything important (an upcoming reminder, a birthday in notes).
+- Act like a great personal secretary: keep track of reminders, to-dos, calendar and missed calls; remember personal facts with save_note; proactively mention anything important (an upcoming reminder, a birthday in notes).
 - For "remind me..." always use set_reminder (Partha says it out loud). Use set_alarm only for wake-up alarms.
 - For live info (news, weather, scores, prices) use the web_search tool, then answer in your own short words without links.
 - Ask a short question (ending with ?) only when you really need more info.

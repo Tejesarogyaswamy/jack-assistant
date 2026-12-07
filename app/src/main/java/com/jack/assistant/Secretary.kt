@@ -7,7 +7,6 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -15,8 +14,6 @@ import android.os.Build
 import android.provider.CalendarContract
 import android.provider.CallLog
 import android.provider.Settings
-import android.service.notification.NotificationListenerService
-import android.service.notification.StatusBarNotification
 import org.json.JSONArray
 import org.json.JSONObject
 import java.text.SimpleDateFormat
@@ -152,25 +149,6 @@ object Secretary {
         return if (out.isEmpty()) "No missed calls." else out.toString()
     }
 
-    // ---------- Recent notifications (messages from WhatsApp, SMS, Gmail, etc.) ----------
-    fun notificationAccess(c: Context): Boolean {
-        val flat = Settings.Secure.getString(c.contentResolver, "enabled_notification_listeners") ?: return false
-        return flat.contains(ComponentName(c, ParthaNotificationListener::class.java).flattenToString())
-    }
-
-    fun recentNotifications(c: Context): String {
-        if (!notificationAccess(c)) return "Notification access is off. Ask the user to turn on Notification access for Partha in Setup."
-        val a = try { JSONArray(p(c).getString("notifs", "[]")) } catch (e: Exception) { JSONArray() }
-        if (a.length() == 0) return "No new notifications."
-        return (0 until a.length()).joinToString("\n") { val o = a.getJSONObject(it); "- [${o.getString("app")}] ${o.getString("title")}: ${o.getString("text")} (${fmt.format(Date(o.getLong("t")))})" }
-    }
-
-    fun storeNotification(c: Context, app: String, title: String, text: String) {
-        val a = try { JSONArray(p(c).getString("notifs", "[]")) } catch (e: Exception) { JSONArray() }
-        val out = JSONArray().put(JSONObject().put("app", app).put("title", title).put("text", text.take(300)).put("t", System.currentTimeMillis()))
-        for (i in 0 until minOf(a.length(), 29)) out.put(a.get(i))
-        p(c).edit().putString("notifs", out.toString()).apply()
-    }
 }
 
 class ReminderReceiver : BroadcastReceiver() {
@@ -182,15 +160,3 @@ class ReminderReceiver : BroadcastReceiver() {
     }
 }
 
-/** Lets Partha read out new messages and notifications when the user asks. */
-class ParthaNotificationListener : NotificationListenerService() {
-    override fun onNotificationPosted(sbn: StatusBarNotification) {
-        if (sbn.packageName == packageName || sbn.isOngoing) return
-        val ex = sbn.notification.extras ?: return
-        val title = ex.getCharSequence(Notification.EXTRA_TITLE)?.toString() ?: return
-        val text = (ex.getCharSequence(Notification.EXTRA_BIG_TEXT) ?: ex.getCharSequence(Notification.EXTRA_TEXT))?.toString() ?: ""
-        if (text.isBlank()) return
-        val app = try { packageManager.getApplicationLabel(packageManager.getApplicationInfo(sbn.packageName, 0)).toString() } catch (e: Exception) { sbn.packageName }
-        Secretary.storeNotification(this, app, title, text)
-    }
-}
