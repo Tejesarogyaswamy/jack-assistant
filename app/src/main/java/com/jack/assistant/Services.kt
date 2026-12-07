@@ -21,7 +21,7 @@ import android.speech.RecognitionListener
 import android.speech.RecognitionService
 import android.speech.SpeechRecognizer
 
-/** Keeps listening in the background for "Hey Jack". */
+/** Keeps listening in the background for "Hey Rose". */
 class WakeService : Service() {
     companion object {
         var instance: WakeService? = null
@@ -67,11 +67,11 @@ class WakeService : Service() {
 
     private fun startFg() {
         val nm = getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel("wake", "Jack listening", NotificationManager.IMPORTANCE_LOW))
+        nm.createNotificationChannel(NotificationChannel("wake", "Rose listening", NotificationManager.IMPORTANCE_LOW))
         val pi = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val n = Notification.Builder(this, "wake")
-            .setContentTitle(if (Prefs.wake(this)) "Jack is listening" else "Jack is ready")
-            .setContentText(if (Prefs.wake(this)) "Say \"Hey Jack\" anytime" else "Jack will wish you when you wake up")
+            .setContentTitle(if (Prefs.wake(this)) "Rose is listening" else "Rose is ready")
+            .setContentText(if (Prefs.wake(this)) "Say \"Hey Rose\" anytime" else "Rose will wish you when you wake up")
             .setSmallIcon(R.drawable.ic_mic)
             .setContentIntent(pi)
             .setOngoing(true)
@@ -168,14 +168,14 @@ class WakeService : Service() {
     }
 }
 
-/** Lets Jack be chosen as the phone's default digital assistant. */
-class JackVoiceService : VoiceInteractionService()
+/** Lets Rose be chosen as the phone's default digital assistant. */
+class RoseVoiceService : VoiceInteractionService()
 
-class JackSessionService : VoiceInteractionSessionService() {
-    override fun onNewSession(args: Bundle?): VoiceInteractionSession = JackSession(this)
+class RoseSessionService : VoiceInteractionSessionService() {
+    override fun onNewSession(args: Bundle?): VoiceInteractionSession = RoseSession(this)
 }
 
-class JackSession(c: Context) : VoiceInteractionSession(c) {
+class RoseSession(c: Context) : VoiceInteractionSession(c) {
     override fun onShow(args: Bundle?, showFlags: Int) {
         super.onShow(args, showFlags)
         val i = Intent(context, MainActivity::class.java)
@@ -188,8 +188,8 @@ class JackSession(c: Context) : VoiceInteractionSession(c) {
     }
 }
 
-/** Placeholder required by Android for assistant apps. Jack itself uses Google's recognizer. */
-class JackRecognitionService : RecognitionService() {
+/** Placeholder required by Android for assistant apps. Rose itself uses Google's recognizer. */
+class RoseRecognitionService : RecognitionService() {
     override fun onStartListening(i: Intent?, cb: Callback?) {
         try { cb?.error(SpeechRecognizer.ERROR_CLIENT) } catch (e: Exception) {}
     }

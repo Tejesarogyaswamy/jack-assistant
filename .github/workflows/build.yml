@@ -1,4 +1,4 @@
-name: Build Jack
+name: Build Rose
 
 on:
   push:
@@ -26,16 +26,16 @@ jobs:
         run: gradle assembleRelease --no-daemon --stacktrace
 
       - name: Rename
-        run: cp app/build/outputs/apk/release/app-release.apk Jack.apk
+        run: cp app/build/outputs/apk/release/app-release.apk Rose.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Jack
-          path: Jack.apk
+          name: Rose
+          path: Rose.apk
 
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete latest --yes --cleanup-tag || true
-          gh release create latest Jack.apk --title "Jack - latest" --notes "Download Jack.apk and install it on your phone."
+          gh release create latest Rose.apk --title "Rose - latest" --notes "Download Rose.apk and install it on your phone."

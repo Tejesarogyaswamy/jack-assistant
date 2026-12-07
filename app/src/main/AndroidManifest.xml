@@ -34,7 +34,7 @@
     <application
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
-        android:label="Jack"
+        android:label="Rose"
         android:theme="@android:style/Theme.Material.NoActionBar">
 
         <activity
@@ -77,9 +77,9 @@
         </receiver>
 
         <service
-            android:name=".JackNotificationListener"
+            android:name=".RoseNotificationListener"
             android:exported="true"
-            android:label="Jack"
+            android:label="Rose"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter>
                 <action android:name="android.service.notification.NotificationListenerService" />
@@ -92,7 +92,7 @@
             android:foregroundServiceType="microphone" />
 
         <service
-            android:name=".JackVoiceService"
+            android:name=".RoseVoiceService"
             android:exported="true"
             android:permission="android.permission.BIND_VOICE_INTERACTION">
             <meta-data
@@ -104,12 +104,12 @@
         </service>
 
         <service
-            android:name=".JackSessionService"
+            android:name=".RoseSessionService"
             android:exported="true"
             android:permission="android.permission.BIND_VOICE_INTERACTION" />
 
         <service
-            android:name=".JackRecognitionService"
+            android:name=".RoseRecognitionService"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.speech.RecognitionService" />

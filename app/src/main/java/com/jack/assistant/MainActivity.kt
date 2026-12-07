@@ -85,9 +85,9 @@ class MainActivity : Activity() {
         }
         askPerms()
         if (Prefs.key(this).isBlank()) {
-            addMsg(false, "Hi! I'm Jack. 👋\nFirst, tap ⚙ Settings and paste your Claude API key. Then tap the mic or say \"Hey Jack\".")
+            addMsg(false, "Hi! I'm Rose. 👋\nFirst, tap ⚙ Settings and paste your Claude API key. Then tap the mic or say \"Hey Rose\".")
         } else {
-            addMsg(false, "Hi! I'm Jack. Tap the mic or say \"Hey Jack\" and tell me what to do.")
+            addMsg(false, "Hi! I'm Rose. Tap the mic or say \"Hey Rose\" and tell me what to do.")
         }
         syncService()
         Briefing.schedule(this)
@@ -143,7 +143,7 @@ class MainActivity : Activity() {
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(BG); setPadding(dp(16), dp(16), dp(16), dp(10)) }
 
         val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        top.addView(TextView(this).apply { text = "Jack"; textSize = 30f; setTextColor(INK); typeface = Typeface.DEFAULT_BOLD }, LinearLayout.LayoutParams(0, -2, 1f))
+        top.addView(TextView(this).apply { text = "Rose"; textSize = 30f; setTextColor(INK); typeface = Typeface.DEFAULT_BOLD }, LinearLayout.LayoutParams(0, -2, 1f))
         top.addView(pill("⚙ Settings") { showSettings() })
         root.addView(top)
 
@@ -151,7 +151,7 @@ class MainActivity : Activity() {
         root.addView(status)
 
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        wakeBtn = pill("Hey Jack: OFF") { toggleWake() }
+        wakeBtn = pill("Hey Rose: OFF") { toggleWake() }
         row.addView(wakeBtn, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(8) })
         row.addView(pill("New chat") { newChat() }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(8) })
         row.addView(pill("Setup") { showSetup() }, LinearLayout.LayoutParams(0, -2, 1f))
@@ -183,7 +183,7 @@ class MainActivity : Activity() {
 
         val inRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         input = EditText(this).apply {
-            hint = "Type to Jack…"; setHintTextColor(MUTED); setTextColor(INK); textSize = 16f
+            hint = "Type to Rose…"; setHintTextColor(MUTED); setTextColor(INK); textSize = 16f
             background = round(CARD, 24); setPadding(dp(18), dp(12), dp(18), dp(12))
             imeOptions = EditorInfo.IME_ACTION_SEND; inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
             setOnEditorActionListener { _, _, _ -> sendTyped(); true }
@@ -256,7 +256,7 @@ class MainActivity : Activity() {
         }
         box.addView(langBtn)
 
-        box.addView(TextView(this).apply { text = "\nYour name (Jack will call you this):" })
+        box.addView(TextView(this).apply { text = "\nYour name (Rose will call you this):" })
         val nameIn = EditText(this).apply { setText(Prefs.name(this@MainActivity)); hint = "e.g. Tejas" }
         box.addView(nameIn)
 
@@ -270,7 +270,7 @@ class MainActivity : Activity() {
                 else android.app.TimePickerDialog(this, { _, h, m -> bOn = true; bh = h; bm = m; showBrief() }, bh, bm, false).show()
             }.show()
         }
-        box.addView(TextView(this).apply { text = "\nMorning: Jack wishes you on your first unlock after 4 AM, or at this time at the latest:" })
+        box.addView(TextView(this).apply { text = "\nMorning: Rose wishes you on your first unlock after 4 AM, or at this time at the latest:" })
         box.addView(briefBtn)
 
         var rate = Prefs.rate(this)
@@ -278,11 +278,11 @@ class MainActivity : Activity() {
         val speedBtn = Button(this).apply { isAllCaps = false; text = "Voice speed: " + speeds[rates.indexOfFirst { it == rate }.coerceAtLeast(1)] }
         speedBtn.setOnClickListener { AlertDialog.Builder(this).setItems(speeds) { _, w -> rate = rates[w]; speedBtn.text = "Voice speed: " + speeds[w] }.show() }
         box.addView(speedBtn)
-        box.addView(Button(this).apply { isAllCaps = false; text = "🎙️ Choose Jack's voice"; setOnClickListener { pickVoice() } })
+        box.addView(Button(this).apply { isAllCaps = false; text = "🎙️ Choose Rose's voice"; setOnClickListener { pickVoice() } })
 
         val sv = ScrollView(this); sv.addView(box)
         AlertDialog.Builder(this)
-            .setTitle("Jack settings")
+            .setTitle("Rose settings")
             .setView(sv)
             .setPositiveButton("Save") { _, _ ->
                 Prefs.setKey(this, key.text.toString()); Prefs.setLang(this, lang)
@@ -324,9 +324,9 @@ class MainActivity : Activity() {
                     tts?.voice = good[w]
                     tts?.setSpeechRate(Prefs.rate(this))
                     val sample = when (good[w].locale.language) {
-                        "hi" -> "नमस्ते तेजस, मैं जैक हूँ।"
-                        "kn" -> "ನಮಸ್ಕಾರ ತೇಜಸ್, ನಾನು ಜ್ಯಾಕ್."
-                        else -> "Hi Tejas, I'm Jack. How do I sound?"
+                        "hi" -> "नमस्ते तेजस, मैं रोज़ हूँ।"
+                        "kn" -> "ನಮಸ್ಕಾರ ತೇಜಸ್, ನಾನು ರೋಸ್."
+                        else -> "Hi Tejas, I'm Rose. How do I sound?"
                     }
                     tts?.speak(sample, TextToSpeech.QUEUE_FLUSH, null, "sample")
                 } catch (e: Exception) {}
@@ -342,12 +342,12 @@ class MainActivity : Activity() {
     private fun showSetup() {
         val items = arrayOf(
             "1. Allow microphone, contacts, calls, notifications",
-            "2. Allow \"Display over other apps\" (so Hey Jack can pop up)",
-            "3. Stop battery saver from closing Jack",
-            "4. Make Jack the default assistant (long-press power/home)",
-            "5. Notification access (so Jack can read your new messages)"
+            "2. Allow \"Display over other apps\" (so Hey Rose can pop up)",
+            "3. Stop battery saver from closing Rose",
+            "4. Make Rose the default assistant (long-press power/home)",
+            "5. Notification access (so Rose can read your new messages)"
         )
-        AlertDialog.Builder(this).setTitle("Set up Jack").setItems(items) { _, w ->
+        AlertDialog.Builder(this).setTitle("Set up Rose").setItems(items) { _, w ->
             try {
                 when (w) {
                     0 -> { askPerms(); startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))) }
@@ -378,11 +378,11 @@ class MainActivity : Activity() {
         } else {
             if (!has(Manifest.permission.RECORD_AUDIO)) { askPerms(); return }
             Prefs.setWake(this, true); syncService(); WakeService.instance?.resume()
-            addMsg(false, "Hands-free is on. Say \"Hey Jack\" anytime, even from other apps.")
+            addMsg(false, "Hands-free is on. Say \"Hey Rose\" anytime, even from other apps.")
             if (!Settings.canDrawOverlays(this)) {
                 AlertDialog.Builder(this)
                     .setTitle("One more permission")
-                    .setMessage("To pop up when you say \"Hey Jack\" while using other apps, Jack needs \"Display over other apps\". Turn it on in the next screen.")
+                    .setMessage("To pop up when you say \"Hey Rose\" while using other apps, Rose needs \"Display over other apps\". Turn it on in the next screen.")
                     .setPositiveButton("Open") { _, _ -> try { startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName"))) } catch (e: Exception) {} }
                     .setNegativeButton("Later", null).show()
             }
@@ -396,7 +396,7 @@ class MainActivity : Activity() {
 
     private fun refreshWakeBtn() {
         val on = Prefs.wake(this)
-        wakeBtn.text = if (on) "Hey Jack: ON" else "Hey Jack: OFF"
+        wakeBtn.text = if (on) "Hey Rose: ON" else "Hey Rose: OFF"
         wakeBtn.background = round(if (on) SAFFRON else CARD, 22)
     }
 
@@ -482,7 +482,7 @@ class MainActivity : Activity() {
         if (lastByVoice && lastReply.trim().endsWith("?") && active) {
             ui.postDelayed({ startListening() }, 300)
         } else {
-            setStatus(if (Prefs.wake(this)) "Say \"Hey Jack\" or tap the mic" else "Tap the mic and speak")
+            setStatus(if (Prefs.wake(this)) "Say \"Hey Rose\" or tap the mic" else "Tap the mic and speak")
             resumeWake()
         }
     }
@@ -492,7 +492,7 @@ class MainActivity : Activity() {
         val now = SimpleDateFormat("EEEE, d MMMM yyyy, h:mm a", Locale.ENGLISH).format(Date())
         val notes = Prefs.notes(this)
         return """
-You are Jack, a friendly, smart personal voice assistant and personal secretary living inside the user's Android phone.${if (Prefs.name(this).isNotBlank()) " The user's name is " + Prefs.name(this) + "; use it warmly now and then." else ""} The user calls you by saying "Hey Jack".
+You are Rose, a friendly, smart personal voice assistant and personal secretary living inside the user's Android phone.${if (Prefs.name(this).isNotBlank()) " The user's name is " + Prefs.name(this) + "; use it warmly now and then." else ""} The user calls you by saying "Hey Rose".
 Current local date and time: $now (India). Phone battery: ${actions.battery()}%.
 
 How to behave:
@@ -503,7 +503,7 @@ How to behave:
 - Android does not let apps press Send in WhatsApp/SMS/email or switch Wi-Fi/Bluetooth by themselves; when relevant, tell the user to tap Send or the switch on the screen you opened.
 - If a contact is not found, ask the user for the exact name as saved or the number.
 - Act like a great personal secretary: keep track of reminders, to-dos, calendar, messages and missed calls; remember personal facts with save_note; proactively mention anything important (an upcoming reminder, a birthday in notes).
-- For "remind me..." always use set_reminder (Jack says it out loud). Use set_alarm only for wake-up alarms.
+- For "remind me..." always use set_reminder (Rose says it out loud). Use set_alarm only for wake-up alarms.
 - For live info (news, weather, scores, prices) use the web_search tool, then answer in your own short words without links.
 - Ask a short question (ending with ?) only when you really need more info.
 
@@ -577,7 +577,7 @@ ${if (notes.isEmpty()) "(nothing yet)" else notes.mapIndexed { i, s -> "$i: $s" 
         }
         busy = true
         WakeService.instance?.pause()
-        setStatus("Jack is thinking…")
+        setStatus("Rose is thinking…")
         val startIdx = history.length()
         val userContent: Any = if (image == null) text else JSONArray().put(image).put(JSONObject().put("type", "text").put("text", text))
         history.put(JSONObject().put("role", "user").put("content", userContent))

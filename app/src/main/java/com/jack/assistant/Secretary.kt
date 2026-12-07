@@ -26,7 +26,7 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
-/** Jack's personal-secretary features: reminders, to-dos, calendar, missed calls, notifications. */
+/** Rose's personal-secretary features: reminders, to-dos, calendar, missed calls, notifications. */
 object Secretary {
     private fun p(c: Context) = c.getSharedPreferences("jack", Context.MODE_PRIVATE)
     private val fmt get() = SimpleDateFormat("EEE d MMM, h:mm a", Locale.ENGLISH)
@@ -52,7 +52,7 @@ object Secretary {
         val t = a.getString(i); a.remove(i); saveTodos(c, a); return "Marked done: $t"
     }
 
-    // ---------- Reminders (Jack speaks them) ----------
+    // ---------- Reminders (Rose speaks them) ----------
     private fun reminders(c: Context): JSONArray = try { JSONArray(p(c).getString("reminders", "[]")) } catch (e: Exception) { JSONArray() }
     private fun saveReminders(c: Context, a: JSONArray) = p(c).edit().putString("reminders", a.toString()).apply()
 
@@ -104,9 +104,9 @@ object Secretary {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             .putExtra("say", "Reminder: $text")
         val nm = c.getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel("remind", "Jack reminders", NotificationManager.IMPORTANCE_HIGH))
+        nm.createNotificationChannel(NotificationChannel("remind", "Rose reminders", NotificationManager.IMPORTANCE_HIGH))
         val n = Notification.Builder(c, "remind")
-            .setContentTitle("⏰ Reminder from Jack").setContentText(text)
+            .setContentTitle("⏰ Reminder from Rose").setContentText(text)
             .setStyle(Notification.BigTextStyle().bigText(text))
             .setSmallIcon(R.drawable.ic_mic).setAutoCancel(true)
             .setContentIntent(PendingIntent.getActivity(c, 2000 + id, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
@@ -117,7 +117,7 @@ object Secretary {
 
     // ---------- Calendar ----------
     fun schedule(c: Context, days: Int): String {
-        if (!has(c, Manifest.permission.READ_CALENDAR)) return "Calendar permission not given. Ask the user to allow Calendar for Jack in Setup."
+        if (!has(c, Manifest.permission.READ_CALENDAR)) return "Calendar permission not given. Ask the user to allow Calendar for Rose in Setup."
         val start = Calendar.getInstance().apply { set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0) }.timeInMillis
         val end = start + days.coerceIn(1, 31) * 86400000L
         val uri = CalendarContract.Instances.CONTENT_URI.buildUpon().also {
@@ -140,7 +140,7 @@ object Secretary {
 
     // ---------- Missed calls ----------
     fun missedCalls(c: Context): String {
-        if (!has(c, Manifest.permission.READ_CALL_LOG)) return "Call log permission not given. Ask the user to allow Call logs for Jack in Setup."
+        if (!has(c, Manifest.permission.READ_CALL_LOG)) return "Call log permission not given. Ask the user to allow Call logs for Rose in Setup."
         val out = StringBuilder()
         c.contentResolver.query(CallLog.Calls.CONTENT_URI, arrayOf(CallLog.Calls.CACHED_NAME, CallLog.Calls.NUMBER, CallLog.Calls.DATE),
             CallLog.Calls.TYPE + "=" + CallLog.Calls.MISSED_TYPE, null, CallLog.Calls.DATE + " DESC")?.use { cur ->
@@ -155,11 +155,11 @@ object Secretary {
     // ---------- Recent notifications (messages from WhatsApp, SMS, Gmail, etc.) ----------
     fun notificationAccess(c: Context): Boolean {
         val flat = Settings.Secure.getString(c.contentResolver, "enabled_notification_listeners") ?: return false
-        return flat.contains(ComponentName(c, JackNotificationListener::class.java).flattenToString())
+        return flat.contains(ComponentName(c, RoseNotificationListener::class.java).flattenToString())
     }
 
     fun recentNotifications(c: Context): String {
-        if (!notificationAccess(c)) return "Notification access is off. Ask the user to turn on Notification access for Jack in Setup."
+        if (!notificationAccess(c)) return "Notification access is off. Ask the user to turn on Notification access for Rose in Setup."
         val a = try { JSONArray(p(c).getString("notifs", "[]")) } catch (e: Exception) { JSONArray() }
         if (a.length() == 0) return "No new notifications."
         return (0 until a.length()).joinToString("\n") { val o = a.getJSONObject(it); "- [${o.getString("app")}] ${o.getString("title")}: ${o.getString("text")} (${fmt.format(Date(o.getLong("t")))})" }
@@ -182,8 +182,8 @@ class ReminderReceiver : BroadcastReceiver() {
     }
 }
 
-/** Lets Jack read out new messages and notifications when the user asks. */
-class JackNotificationListener : NotificationListenerService() {
+/** Lets Rose read out new messages and notifications when the user asks. */
+class RoseNotificationListener : NotificationListenerService() {
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         if (sbn.packageName == packageName || sbn.isOngoing) return
         val ex = sbn.notification.extras ?: return
